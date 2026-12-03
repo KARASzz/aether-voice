@@ -58,8 +58,9 @@
           <div class="mode-tabs" role="tablist" aria-label="选择语音任务">
             <button id="tab-tts" class="mode-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-tts" data-mode="tts"><span class="tab-index">01</span><span><strong>文字转语音</strong><small>TEXT TO SPEECH</small></span><span class="tab-mark">↗</span></button>
             <button id="tab-stt" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-stt" data-mode="stt"><span class="tab-index">02</span><span><strong>语音转文字</strong><small>WAV TRANSCRIPTION</small></span><span class="tab-mark">↗</span></button>
+            <button id="tab-seed" class="mode-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-seed" data-mode="seed"><span class="tab-index">03</span><span><strong>AI 场景音频</strong><small>SEED AUDIO 1.5</small></span><span class="tab-mark">↗</span></button>
           </div>
-          <div class="workshop-note"><span class="note-screw"></span> 你的请求直达自有 Worker</div>
+          <div class="workshop-note"><span class="note-screw"></span> Azure 与豆包分别配置</div>
         </div>
 
         <div id="panel-tts" class="work-area" role="tabpanel" aria-labelledby="tab-tts">
@@ -83,6 +84,28 @@
             <div id="ttsEmpty" class="empty-output"><div class="wave-emblem"><div class="wave-ring ring-a"></div><div class="wave-ring ring-b"></div><div class="wave-core"><svg><use href="#icon-wave"/></svg></div><span class="emblem-dot dot-a"></span><span class="emblem-dot dot-b"></span></div><p class="empty-title">等待第一段声波</p><p class="empty-copy">合成完成后，音频将在这里播放。<br>调好音色，点亮启动按钮。</p><div class="empty-index">NO SIGNAL <i></i> READY</div></div>
             <div id="ttsResult" class="result-content" hidden><div class="result-icon"><svg><use href="#icon-wave"/></svg></div><p class="result-title">声波已生成</p><p id="ttsResultMeta" class="result-meta">音频已就绪</p><audio id="ttsAudio" controls preload="metadata"></audio><a id="downloadAudio" class="download-link" href="#" download><svg><use href="#icon-download"/></svg>下载音频</a></div>
             <div class="output-footer"><span>WORKER RESPONSE</span><span id="ttsLatency">—</span></div>
+          </aside>
+        </div>
+
+        <div id="panel-seed" class="work-area" role="tabpanel" aria-labelledby="tab-seed" hidden>
+          <section class="control-panel">
+            <div class="panel-title-row"><div><p class="section-kicker">SCENE AUDIO / 03</p><h2>为场景写下声音</h2></div><span class="panel-stamp">1.5</span></div>
+            <form id="seedForm">
+              <div class="field-heading"><label for="seedBrief">声音描述与完整台词</label><span id="seedCount">0 / 10000</span></div>
+              <textarea id="seedBrief" maxlength="10000" required placeholder="例如：女声温暖而平静地说：‘欢迎来到这里。’背景有轻柔的钢琴声。"></textarea>
+              <div class="field-group"><label for="seedSpeaker">参考音色 ID（可选）</label><input id="seedSpeaker" type="text" placeholder="豆包音色 ID"></div>
+              <div class="field-group"><label for="seedAudioRef">参考音频网址（可选）</label><input id="seedAudioRef" type="url" placeholder="https://...，与音色 ID 二选一"></div>
+              <div class="field-group"><label for="seedImageRef">参考图片网址（可选）</label><input id="seedImageRef" type="url" placeholder="https://...，与音频参考二选一"></div>
+              <div class="request-hint"><span class="hint-led"></span><span>写明角色、语气和完整台词；参考音频请在描述中写 @音频1。</span></div>
+              <div class="form-actions"><button class="primary-button" type="submit"><svg><use href="#icon-spark"/></svg><span class="button-label">生成场景音频</span><span class="button-arrow">→</span></button><span class="action-caption">调用会消耗方舟额度</span></div>
+              <p id="seedStatus" class="inline-status" role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <aside class="output-panel" aria-label="场景音频结果">
+            <div class="output-topline"><span>场景输出舱</span><span id="seedBadge" class="result-badge">待命</span></div>
+            <div id="seedEmpty" class="empty-output"><p class="empty-title">等待一段声音故事</p><p class="empty-copy">写下台词、人物和声音环境，<br>生成结果会显示在这里。</p></div>
+            <div id="seedResult" class="result-content" hidden><p class="result-title">场景音频已生成</p><p id="seedMeta" class="result-meta"></p><audio id="seedAudio" controls preload="metadata"></audio><a id="seedDownload" class="download-link" target="_blank" rel="noopener">打开音频 / 保存</a><div id="seedSubtitles"></div></div>
+            <div class="output-footer"><span>SEED AUDIO</span><span>1.5</span></div>
           </aside>
         </div>
 
@@ -120,7 +143,7 @@
   <dialog id="configDialog" class="config-dialog" aria-labelledby="configTitle">
     <form id="configForm" method="dialog">
       <div class="dialog-header"><div><p class="section-kicker">CONNECTIONS / CONFIG</p><h2 id="configTitle">接口设置</h2></div><button class="dialog-close" type="button" aria-label="关闭设置">×</button></div>
-      <p class="dialog-intro">本地项目已内置你的自用口令，两个接口共用。若把控制台部署成公开网页，访问者可以读取前端代码中的口令。</p>
+      <p class="dialog-intro">Azure 合成和识别使用原有口令；豆包使用独立的火山方舟 API Key。页面中填写的豆包密钥仅在当前页面有效。</p>
       <section class="config-section"><div class="config-section-title"><span class="config-number">01</span><div><h3>语音合成 · TTS</h3><p>兼容 OpenAI Audio Speech</p></div></div>
         <label class="config-field"><span>Server URL</span><input id="ttsBaseUrl" type="url" spellcheck="false" required></label>
         <div class="config-split"><label class="config-field"><span>Endpoint</span><input id="ttsPath" type="text" spellcheck="false" required></label><label class="config-field"><span>Backend</span><input value="Azure Speech · Neural TTS" type="text" disabled></label></div>
@@ -130,6 +153,11 @@
         <label class="config-field"><span>Server URL</span><input id="sttBaseUrl" type="url" spellcheck="false" required></label>
         <div class="config-split"><label class="config-field"><span>Endpoint</span><input id="sttPath" type="text" spellcheck="false" required></label><label class="config-field"><span>Backend</span><input value="Azure Speech · Short Audio" type="text" disabled></label></div>
         <div class="config-split"><label class="config-field"><span>API Key</span><input id="sttKey" type="password" autocomplete="off" placeholder="请输入 API Key"></label><label class="config-field"><span>Language</span><input id="sttLanguage" type="text" required></label></div>
+      </section>
+      <section class="config-section"><div class="config-section-title"><span class="config-number">03</span><div><h3>豆包 · Seed Audio 1.5</h3><p>火山方舟音频生成</p></div></div>
+        <label class="config-field"><span>API 地址</span><input type="text" value="https://ark.cn-beijing.volces.com/api/v3/contents/generations" disabled></label>
+        <label class="config-field"><span>模型 ID 或 Endpoint ID</span><input id="seedModel" type="text" autocomplete="off" spellcheck="false" required></label>
+        <label class="config-field"><span>火山方舟 API Key</span><input id="seedKey" type="password" autocomplete="off" placeholder="本次使用；也可在本机 .env 设置 ARK_API_KEY"></label>
       </section>
       <p class="cors-note"><b>连接提示</b> 若请求报跨域错误，请确认 Worker 允许此页面来源，并支持 OPTIONS、Authorization 与对应的请求方法。</p>
       <div class="dialog-actions"><button class="text-button dialog-cancel" type="button">取消</button><button class="save-button" type="submit">保存接口设置 <span>→</span></button></div>

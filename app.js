@@ -7,7 +7,8 @@
     ttsSpeed: '1',
     sttBaseUrl: 'https://azure-stt.zyhmoonzy.workers.dev/v1',
     sttPath: '/audio/transcriptions',
-    sttLanguage: 'zh-CN'
+    sttLanguage: 'zh-CN',
+    seedModel: 'doubao-seed-audio-1-5-261128'
   };
   const STORE_KEY = 'aether-voice-console-settings-v1';
   const $ = (selector) => document.querySelector(selector);
@@ -146,7 +147,53 @@
       });
       $('#panel-tts').hidden = mode !== 'tts';
       $('#panel-stt').hidden = mode !== 'stt';
+      $('#panel-seed').hidden = mode !== 'seed';
     });
+  });
+
+  const seedBrief = $('#seedBrief');
+  seedBrief.addEventListener('input', () => { $('#seedCount').textContent = `${seedBrief.value.length} / 10000`; });
+  $('#seedForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const brief = seedBrief.value.trim();
+    const speaker = $('#seedSpeaker').value.trim();
+    const referenceAudioUrl = $('#seedAudioRef').value.trim();
+    const referenceImageUrl = $('#seedImageRef').value.trim();
+    const status = $('#seedStatus');
+    if ((speaker && referenceAudioUrl) || (referenceImageUrl && (speaker || referenceAudioUrl))) {
+      setStatus(status, '音色 ID、参考音频和参考图片只能选择一种。', 'error');
+      return;
+    }
+    const args = { brief, model: settings.seedModel, apiKey: $('#seedKey').value.trim() };
+    if (speaker) args.speaker = speaker;
+    if (referenceAudioUrl) args.referenceAudioUrl = referenceAudioUrl;
+    if (referenceImageUrl) args.referenceImageUrl = referenceImageUrl;
+    const button = $('#seedForm button[type="submit"]');
+    button.disabled = true;
+    setStatus(status, '正在生成，较长内容可能需要几分钟…');
+    setBadge($('#seedBadge'), '处理中', 'busy');
+    try {
+      const response = await fetch('/api/seed-audio', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || '生成失败');
+      const audioUrl = data.content?.audios?.[0]?.url;
+      if (!audioUrl || !/^https:\/\//.test(audioUrl)) throw new Error('服务未返回可用的音频地址。');
+      $('#seedAudio').src = audioUrl;
+      $('#seedDownload').href = audioUrl;
+      $('#seedMeta').textContent = [data.model, data.usage?.final_duration_ms != null ? `${(data.usage.final_duration_ms / 1000).toFixed(1)} 秒` : ''].filter(Boolean).join(' · ');
+      const subtitleBox = $('#seedSubtitles');
+      subtitleBox.replaceChildren();
+      if (Array.isArray(data.content?.subtitles)) {
+        try { for (const item of data.content.subtitles) {
+          if (!/^https:\/\//.test(item.url)) continue;
+          const link = document.createElement('a'); link.href = item.url; link.target = '_blank'; link.rel = 'noopener'; link.textContent = `字幕 ${item.format || ''} `; subtitleBox.append(link);
+        } } catch { /* Audio remains usable if subtitles are malformed. */ }
+      }
+      $('#seedEmpty').hidden = true; $('#seedResult').hidden = false;
+      setBadge($('#seedBadge'), '已完成', 'ok'); setStatus(status, '生成完成，请及时保存音频。', 'success');
+    } catch (error) {
+      setBadge($('#seedBadge'), '失败', 'fail'); setStatus(status, error.message || '生成失败，请检查服务。', 'error');
+    } finally { button.disabled = false; }
   });
 
   // The private console embeds the user's Worker key in its local source, not browser storage.
